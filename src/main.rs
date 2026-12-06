@@ -32,17 +32,25 @@ impl App {
         Ok(())
     }
 
-    fn draw(&self, frame: &mut Frame) {
+    fn draw(&mut self, frame: &mut Frame) {
         let block = Block::bordered().title(" termink ");
+        let inner = block.inner(frame.area());
         let text = Paragraph::new("Hello  Press q to quit.")
             .alignment(Alignment::Center)
             .block(block);
         frame.render_widget(text, frame.area());
 
-        // draw the cursor on top of everything else
-        frame
-            .buffer_mut()
-            .set_string(self.cursor_x, self.cursor_y, "@", Style::new());
+        // keep the cursor inside the border, even after the terminal shrinks
+        self.cursor_x = self.cursor_x.min(inner.width.saturating_sub(1));
+        self.cursor_y = self.cursor_y.min(inner.height.saturating_sub(1));
+
+        // the cursor is relative to the inside of the border
+        frame.buffer_mut().set_string(
+            inner.x + self.cursor_x,
+            inner.y + self.cursor_y,
+            "@",
+            Style::new(),
+        );
     }
 
     fn handle_events(&mut self) -> io::Result<()> {
