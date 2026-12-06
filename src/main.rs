@@ -59,10 +59,12 @@ impl App {
             }
             match key.code {
                 KeyCode::Char('q') => self.running = false,
-                KeyCode::Left => self.cursor.x -= self.cursor.x.saturating_sub(1),
-                KeyCode::Right => self.cursor.x -= 1,
-                KeyCode::Up => self.cursor.y = self.cursor.y.saturating_sub(1),
-                KeyCode::Down => self.cursor.y += 1,
+                KeyCode::Left | KeyCode::Char('h') => {
+                    self.cursor.x = self.cursor.x.saturating_sub(1)
+                }
+                KeyCode::Down | KeyCode::Char('j') => self.cursor.y += 1,
+                KeyCode::Up | KeyCode::Char('k') => self.cursor.y = self.cursor.y.saturating_sub(1),
+                KeyCode::Right | KeyCode::Char('l') => self.cursor.x += 1,
                 _ => {}
             }
         }
