@@ -3,9 +3,10 @@ use std::io;
 use ratatui::{
     DefaultTerminal, Frame,
     crossterm::event::{self, Event, KeyCode, KeyEventKind},
-    layout::{Alignment, Position, Rect},
+    layout::{Margin, Position, Rect},
     style::{Modifier, Style},
-    widgets::{Block, Paragraph},
+    text::Line,
+    widgets::Block,
 };
 
 struct App {
@@ -32,16 +33,19 @@ impl App {
     }
 
     fn draw(&mut self, frame: &mut Frame) {
-        let block = Block::bordered().title(" termink ");
-        let inner = block.inner(frame.area());
-        let text = Paragraph::new("Hello  Press q to quit.")
-            .alignment(Alignment::Center)
-            .block(block);
-        frame.render_widget(text, frame.area());
+        let area = frame.area();
+        // everything inside the 1-cell border
+        let inner = area.inner(Margin::new(1, 1));
 
         // keep the cursor inside the border, even after the terminal shrinks
         self.cursor.x = self.cursor.x.min(inner.width.saturating_sub(1));
         self.cursor.y = self.cursor.y.min(inner.height.saturating_sub(1));
+
+        let block = Block::bordered()
+            .title(" brushbox ")
+            .title_bottom(format!(" {}, {} ", self.cursor.x, self.cursor.y))
+            .title_bottom(Line::from(" arrows/hjkl move · q quit ").right_aligned());
+        frame.render_widget(block, area);
 
         let cell = Rect::new(inner.x + self.cursor.x, inner.y + self.cursor.y, 1, 1);
         frame
