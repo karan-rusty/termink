@@ -3,8 +3,8 @@ use std::io;
 use ratatui::{
     DefaultTerminal, Frame,
     crossterm::event::{self, Event, KeyCode, KeyEventKind},
-    layout::{Alignment, Position},
-    style::Style,
+    layout::{Alignment, Position, Rect},
+    style::{Modifier, Style},
     widgets::{Block, Paragraph},
 };
 
@@ -43,13 +43,10 @@ impl App {
         self.cursor.x = self.cursor.x.min(inner.width.saturating_sub(1));
         self.cursor.y = self.cursor.y.min(inner.height.saturating_sub(1));
 
-        // cursor is relative inside the border
-        frame.buffer_mut().set_string(
-            inner.x + self.cursor.x,
-            inner.y + self.cursor.y,
-            "@",
-            Style::new(),
-        );
+        let cell = Rect::new(inner.x + self.cursor.x, inner.y + self.cursor.y, 1, 1);
+        frame
+            .buffer_mut()
+            .set_style(cell, Style::new().add_modifier(Modifier::REVERSED));
     }
 
     fn handle_events(&mut self) -> io::Result<()> {
