@@ -47,8 +47,15 @@ impl App {
 
     fn handle_events(&mut self) -> io::Result<()> {
         if let Event::Key(key) = event::read()? {
-            if key.kind == KeyEventKind::Press && key.code == KeyCode::Char('q') {
-                self.running = false;
+            if key.kind != KeyEventKind::Press {
+                return Ok(());
+            }
+            match key.code {
+                KeyCode::Char('q') => self.running = false,
+                KeyCode::Left => self.cursor_x -= 1,
+                KeyCode::Right => self.cursor_y -= 1,
+                KeyCode::Down => self.cursor_y += 1,
+                _ => {}
             }
         }
         Ok(())
