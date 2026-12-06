@@ -43,11 +43,13 @@ impl App {
         self.cursor.x = self.cursor.x.min(inner.width.saturating_sub(1));
         self.cursor.y = self.cursor.y.min(inner.height.saturating_sub(1));
 
-        // showing terminal blinking cursor
-        frame.set_cursor_position(Position::new(
+        // cursor is relative inside the border
+        frame.buffer_mut().set_string(
             inner.x + self.cursor.x,
             inner.y + self.cursor.y,
-        ));
+            "@",
+            Style::new(),
+        );
     }
 
     fn handle_events(&mut self) -> io::Result<()> {
