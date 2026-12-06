@@ -3,6 +3,8 @@ use std::io;
 use ratatui::{
     DefaultTerminal, Frame,
     crossterm::event::{self, Event, KeyCode, KeyEventKind},
+    layout::Alignment,
+    widgets::{Block, Paragraph},
 };
 
 struct App {
@@ -24,7 +26,11 @@ impl App {
     }
 
     fn draw(&self, frame: &mut Frame) {
-        frame.render_widget("Hello  Press q to quit.", frame.area());
+        let block = Block::bordered().title(" termink ");
+        let text = Paragraph::new("Hello  Press q to quit.")
+            .alignment(Alignment::Center)
+            .block(block);
+        frame.render_widget(text, frame.area());
     }
 
     fn handle_events(&mut self) -> io::Result<()> {
