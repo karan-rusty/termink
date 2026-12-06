@@ -4,16 +4,23 @@ use ratatui::{
     DefaultTerminal, Frame,
     crossterm::event::{self, Event, KeyCode, KeyEventKind},
     layout::Alignment,
+    style::Style,
     widgets::{Block, Paragraph},
 };
 
 struct App {
     running: bool,
+    cursor_x: u16,
+    cursor_y: u16,
 }
 
 impl App {
     fn new() -> Self {
-        Self { running: true }
+        Self {
+            running: true,
+            cursor_x: 0,
+            cursor_y: 0,
+        }
     }
 
     /// Main loop: draw, wait for input, repeat.
@@ -31,6 +38,11 @@ impl App {
             .alignment(Alignment::Center)
             .block(block);
         frame.render_widget(text, frame.area());
+
+        // draw the cursor on top of everything else
+        frame
+            .buffer_mut()
+            .set_string(self.cursor_x, self.cursor_y, "@", Style::new());
     }
 
     fn handle_events(&mut self) -> io::Result<()> {
