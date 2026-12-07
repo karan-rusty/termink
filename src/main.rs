@@ -58,6 +58,17 @@ impl App {
         self.canvas.set(self.cursor.x, self.cursor.y, ' ');
     }
 
+    fn save(&self) {
+        let mut text = String::new();
+        for y in 0..self.canvas.height {
+            for x in 0..self.canvas.width {
+                text.push(self.canvas.get(x, y));
+            }
+            text.push('\n');
+        }
+        let _ = std::fs::write("drawing.txt", text);
+    }
+
     fn draw(&self, frame: &mut Frame) {
         let area = frame.area();
         // everything inside the 1-cell border
@@ -67,7 +78,7 @@ impl App {
             .title(" termink ")
             .title(Line::from(format!(" {}, {} ", self.cursor.x, self.cursor.y)).right_aligned())
             .title_bottom(
-                Line::from(" arrows/hjkl move · space paint · x erase · p pen · q quit ")
+                Line::from(" arrows/hjkl move · space paint · x erase · p pen · s save · q quit ")
                     .right_aligned(),
             );
         if self.pen_down {
@@ -111,6 +122,7 @@ impl App {
             KeyCode::Char('q') => self.running = false,
             KeyCode::Char(' ') => self.paint(),
             KeyCode::Char('x') => self.erase(),
+            KeyCode::Char('s') => self.save(),
             KeyCode::Char('p') => {
                 self.pen_down = !self.pen_down;
                 if self.pen_down {
