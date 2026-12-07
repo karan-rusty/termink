@@ -26,10 +26,21 @@ impl Canvas {
         self.cells[i] = ch;
     }
 
+    pub fn from_text(width: u16, height: u16, text: &str) -> Self {
+        let mut canvas = Self::new(width, height);
+        for (y, line) in text.lines().take(height as usize).enumerate() {
+            for (x, ch) in line.chars().take(width as usize).enumerate() {
+                canvas.set(x as u16, y as u16, ch);
+            }
+        }
+        canvas
+    }
+
     pub fn to_text(&self) -> String {
         let mut text = String::new();
         for row in self.cells.chunks(self.width as usize) {
-            text.extend(row);
+            let end = row.iter().rposition(|&ch| ch != ' ').map_or(0, |i| i + 1);
+            text.extend(&row[..end]);
             text.push('\n');
         }
         text
@@ -63,6 +74,21 @@ mod tests {
         let mut canvas = Canvas::new(3, 2);
         canvas.set(0, 0, '#');
         canvas.set(2, 1, '#');
-        assert_eq!(canvas.to_text(), "#  \n  #\n");
+        assert_eq!(canvas.to_text(), "#\n  #\n");
+    }
+
+    #[test]
+    fn from_text_reads_what_to_text_wrote() {
+        let mut canvas = Canvas::new(3, 2);
+        canvas.set(1, 0, '#');
+        canvas.set(2, 1, '#');
+        let loaded = Canvas::from_text(3, 2, &canvas.to_text());
+        assert_eq!(loaded.cells, canvas.cells);
+    }
+
+    #[test]
+    fn from_text_drops_what_does_not_fit() {
+        let canvas = Canvas::from_text(2, 2, "abX\ncdX\nXXX\n");
+        assert_eq!(canvas.to_text(), "ab\ncd\n");
     }
 }

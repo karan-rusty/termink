@@ -121,6 +121,7 @@ impl App {
     }
 
     fn handle_key(&mut self, code: KeyCode) {
+        self.message.clear();
         match code {
             KeyCode::Char('q') => self.running = false,
             KeyCode::Char(' ') => self.paint(),
@@ -142,7 +143,11 @@ impl App {
 }
 
 fn main() -> std::io::Result<()> {
-    ratatui::run(|terminal| App::new().run(terminal))
+    let mut app = App::new();
+    if let Ok(text) = std::fs::read_to_string("drawing.txt") {
+        app.canvas = Canvas::from_text(CANVAS_WIDTH, CANVAS_HEIGHT, &text);
+    }
+    ratatui::run(|terminal| app.run(terminal))
 }
 
 #[cfg(test)]
@@ -204,5 +209,13 @@ mod tests {
         assert!(app.running);
         press(&mut app, "q");
         assert!(!app.running);
+    }
+
+    #[test]
+    fn message_goes_away_on_the_next_key() {
+        let mut app = App::new();
+        app.message = "saved drawing.txt".to_string();
+        press(&mut app, "l");
+        assert_eq!(app.message, "");
     }
 }
