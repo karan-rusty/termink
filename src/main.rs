@@ -1,5 +1,7 @@
+mod canvas;
 use std::io;
 
+use crate::canvas::Canvas;
 use ratatui::{
     DefaultTerminal, Frame,
     crossterm::event::{self, Event, KeyCode, KeyEventKind},
@@ -11,35 +13,6 @@ use ratatui::{
 
 const CANVAS_WIDTH: u16 = 60;
 const CANVAS_HEIGHT: u16 = 20;
-
-struct Canvas {
-    width: u16,
-    height: u16,
-    cells: Vec<char>,
-}
-
-impl Canvas {
-    fn new(width: u16, height: u16) -> Self {
-        Self {
-            width,
-            height,
-            cells: vec![' '; width as usize * height as usize],
-        }
-    }
-
-    fn index(&self, x: u16, y: u16) -> usize {
-        y as usize * self.width as usize + x as usize
-    }
-
-    fn get(&self, x: u16, y: u16) -> char {
-        self.cells[self.index(x, y)]
-    }
-
-    fn set(&mut self, x: u16, y: u16, ch: char) {
-        let i = self.index(x, y);
-        self.cells[i] = ch;
-    }
-}
 
 struct App {
     running: bool,
