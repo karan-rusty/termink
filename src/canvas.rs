@@ -26,3 +26,26 @@ impl Canvas {
         self.cells[i] = ch;
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn new_canvas_is_empty() {
+        let canvas = Canvas::new(3, 2);
+        for y in 0..2 {
+            for x in 0..3 {
+                assert_eq!(canvas.get(x, y), ' ');
+            }
+        }
+    }
+
+    #[test]
+    fn set_changes_only_that_cell() {
+        let mut canvas = Canvas::new(4, 2);
+        canvas.set(3, 1, '#');
+        assert_eq!(canvas.get(3, 1), '#');
+        assert_eq!(canvas.cells.iter().filter(|&&c| c == '#').count(), 1);
+    }
+}

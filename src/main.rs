@@ -5,7 +5,7 @@ use crate::canvas::Canvas;
 use ratatui::{
     DefaultTerminal, Frame,
     crossterm::event::{self, Event, KeyCode, KeyEventKind},
-    layout::{Margin, Position, Rect},
+    layout::{Margin, Position},
     style::{Color, Modifier, Style},
     text::Line,
     widgets::Block,
@@ -39,16 +39,16 @@ impl App {
         Ok(())
     }
 
-    fn draw(&mut self, frame: &mut Frame) {
+    fn move_cursor(&mut self, dx: i32, dy: i32) {
+        let x = (self.cursor.x as i32 + dx).clamp(0, self.canvas.width as i32 - 1);
+        let y = (self.cursor.y as i32 + dy).clamp(0, self.canvas.height as i32 - 1);
+        self.cursor = Position::new(x as u16, y as u16);
+    }
+
+    fn draw(&self, frame: &mut Frame) {
         let area = frame.area();
         // everything inside the 1-cell border
         let inner = area.inner(Margin::new(1, 1));
-
-        // keep the cursor on the cursor and inside the border
-        let max_x = inner.width.min(self.canvas.width);
-        let max_y = inner.height.min(self.canvas.height);
-        self.cursor.x = self.cursor.x.min(max_x.saturating_sub(1));
-        self.cursor.y = self.cursor.y.min(max_y.saturating_sub(1));
 
         let block = Block::bordered()
             .title(" termink ")
@@ -71,10 +71,10 @@ impl App {
                 };
             }
         }
-        let cell = Rect::new(inner.x + self.cursor.x, inner.y + self.cursor.y, 1, 1);
-        frame
-            .buffer_mut()
-            .set_style(cell, Style::new().add_modifier(Modifier::REVERSED));
+        let cursor = Position::new(inner.x + self.cursor.x, inner.y + self.cursor.y);
+        if inner.contains(cursor) {
+            buf[cursor].set_style(Style::new().add_modifier(Modifier::REVERSED));
+        }
     }
 
     fn handle_events(&mut self) -> io::Result<()> {
@@ -86,12 +86,10 @@ impl App {
                 KeyCode::Char('q') => self.running = false,
                 KeyCode::Char(' ') => self.canvas.set(self.cursor.x, self.cursor.y, '#'),
                 KeyCode::Char('x') => self.canvas.set(self.cursor.x, self.cursor.y, ' '),
-                KeyCode::Left | KeyCode::Char('h') => {
-                    self.cursor.x = self.cursor.x.saturating_sub(1)
-                }
-                KeyCode::Down | KeyCode::Char('j') => self.cursor.y += 1,
-                KeyCode::Up | KeyCode::Char('k') => self.cursor.y = self.cursor.y.saturating_sub(1),
-                KeyCode::Right | KeyCode::Char('l') => self.cursor.x += 1,
+                KeyCode::Left | KeyCode::Char('h') => self.move_cursor(-1, 0),
+                KeyCode::Down | KeyCode::Char('j') => self.move_cursor(0, 1),
+                KeyCode::Up | KeyCode::Char('k') => self.move_cursor(0, -1),
+                KeyCode::Right | KeyCode::Char('l') => self.move_cursor(1, 0),
                 _ => {}
             }
         }
