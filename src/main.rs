@@ -60,8 +60,12 @@ impl App {
         self.canvas.set(self.cursor.x, self.cursor.y, ' ');
     }
 
-    fn save(&self) {
-        let _ = std::fs::write("drawing.txt", self.canvas.to_text());
+    /// canvas to drawing.txt
+    fn save(&mut self) {
+        self.message = match std::fs::write("drawing.txt", self.canvas.to_text()) {
+            Ok(()) => "saved drawing.txt".to_string(),
+            Err(err) => format!("could not save: {err}"),
+        };
     }
 
     fn draw(&self, frame: &mut Frame) {
@@ -81,6 +85,10 @@ impl App {
                 " pen down ",
                 Style::new().add_modifier(Modifier::REVERSED),
             ));
+        }
+
+        if !self.message.is_empty() {
+            block = block.title_bottom(Line::from(format!(" {} ", self.message)));
         }
         frame.render_widget(block, area);
 
