@@ -13,6 +13,7 @@ use ratatui::{
 
 const CANVAS_WIDTH: u16 = 60;
 const CANVAS_HEIGHT: u16 = 20;
+const DEFAULT_PATH: &str = "drawing.txt";
 
 struct App {
     running: bool,
@@ -20,6 +21,7 @@ struct App {
     canvas: Canvas,
     pen_down: bool,
     message: String,
+    path: String,
 }
 
 impl App {
@@ -30,7 +32,19 @@ impl App {
             canvas: Canvas::new(CANVAS_WIDTH, CANVAS_HEIGHT),
             pen_down: false,
             message: String::new(),
+            path: DEFAULT_PATH.to_string(),
         }
+    }
+
+    fn open(path: &str) -> io::Result<Self> {
+        let mut app = Self::new();
+        match std::fs::read_to_string(path) {
+            Ok(text) => app.canvas = Canvas::from_text(CANVAS_WIDTH, CANVAS_HEIGHT, &text),
+            Err(err) if err.kind() == io::ErrorKind::NotFound => {}
+            Err(err) => return Err(err),
+        }
+        app.path = path.to_string();
+        Ok(app)
     }
 
     /// Main loop: draw, wait for input, repeat.
@@ -62,8 +76,8 @@ impl App {
 
     /// canvas to drawing.txt
     fn save(&mut self) {
-        self.message = match std::fs::write("drawing.txt", self.canvas.to_text()) {
-            Ok(()) => "saved drawing.txt".to_string(),
+        self.message = match std::fs::write(&self.path, self.canvas.to_text()) {
+            Ok(()) => format!("saved {}", self.path),
             Err(err) => format!("could not save: {err}"),
         };
     }
@@ -74,7 +88,7 @@ impl App {
         let inner = area.inner(Margin::new(1, 1));
 
         let mut block = Block::bordered()
-            .title(" termink ")
+            .title(format!(" termink · {} ", self.path))
             .title(Line::from(format!(" {}, {} ", self.cursor.x, self.cursor.y)).right_aligned())
             .title_bottom(
                 Line::from(" arrows/hjkl move · space paint · x erase · p pen · s save · q quit ")
@@ -143,10 +157,14 @@ impl App {
 }
 
 fn main() -> std::io::Result<()> {
-    let mut app = App::new();
-    if let Ok(text) = std::fs::read_to_string("drawing.txt") {
-        app.canvas = Canvas::from_text(CANVAS_WIDTH, CANVAS_HEIGHT, &text);
-    }
+    let path = std::env::args().nth(1).unwrap_or(DEFAULT_PATH.to_string());
+    let mut app = match App::open(&path) {
+        Ok(app) => app,
+        Err(err) => {
+            println!("termink: can't open {path}: {err}");
+            std::process::exit(1);
+        }
+    };
     ratatui::run(|terminal| app.run(terminal))
 }
 
@@ -217,5 +235,21 @@ mod tests {
         app.message = "saved drawing.txt".to_string();
         press(&mut app, "l");
         assert_eq!(app.message, "");
+    }
+
+    #[test]
+    fn open_a_missing_file_starts_empty() {
+        let app = App::open("no/such/file.txt").unwrap();
+        assert_eq!(app.canvas.get(0, 0), ' ');
+        assert_eq!(app.path, "no/such/file.txt");
+    }
+
+    #[test]
+    fn open_refuses_a_file_that_is_not_text() {
+        let path = std::env::temp_dir().join(format!("brushbox-test-{}.png", std::process::id()));
+        std::fs::write(&path, [0x89, b'P', b'N', b'G', 0xff]).unwrap();
+        let result = App::open(path.to_str().unwrap());
+        std::fs::remove_file(&path).unwrap();
+        assert!(result.is_err());
     }
 }
