@@ -25,6 +25,15 @@ impl Canvas {
         let i = self.index(x, y);
         self.cells[i] = ch;
     }
+
+    pub fn to_text(&self) -> String {
+        let mut text = String::new();
+        for row in self.cells.chunks(self.width as usize) {
+            text.extend(row);
+            text.push('\n');
+        }
+        text
+    }
 }
 
 #[cfg(test)]
@@ -47,5 +56,13 @@ mod tests {
         canvas.set(3, 1, '#');
         assert_eq!(canvas.get(3, 1), '#');
         assert_eq!(canvas.cells.iter().filter(|&&c| c == '#').count(), 1);
+    }
+
+    #[test]
+    fn to_text_has_one_line_per_row() {
+        let mut canvas = Canvas::new(3, 2);
+        canvas.set(0, 0, '#');
+        canvas.set(2, 1, '#');
+        assert_eq!(canvas.to_text(), "#  \n  #\n");
     }
 }

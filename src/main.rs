@@ -19,6 +19,7 @@ struct App {
     cursor: Position,
     canvas: Canvas,
     pen_down: bool,
+    message: String,
 }
 
 impl App {
@@ -28,6 +29,7 @@ impl App {
             cursor: Position::new(0, 0),
             canvas: Canvas::new(CANVAS_WIDTH, CANVAS_HEIGHT),
             pen_down: false,
+            message: String::new(),
         }
     }
 
@@ -59,14 +61,7 @@ impl App {
     }
 
     fn save(&self) {
-        let mut text = String::new();
-        for y in 0..self.canvas.height {
-            for x in 0..self.canvas.width {
-                text.push(self.canvas.get(x, y));
-            }
-            text.push('\n');
-        }
-        let _ = std::fs::write("drawing.txt", text);
+        let _ = std::fs::write("drawing.txt", self.canvas.to_text());
     }
 
     fn draw(&self, frame: &mut Frame) {
