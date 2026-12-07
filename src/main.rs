@@ -19,6 +19,7 @@ struct App {
     /// Cursor position, relative to the inside of the border.
     cursor: Position,
     canvas: Canvas,
+    pen_down: bool,
 }
 
 impl App {
@@ -27,6 +28,7 @@ impl App {
             running: true,
             cursor: Position::new(0, 0),
             canvas: Canvas::new(CANVAS_WIDTH, CANVAS_HEIGHT),
+            pen_down: false,
         }
     }
 
@@ -43,6 +45,14 @@ impl App {
         let x = (self.cursor.x as i32 + dx).clamp(0, self.canvas.width as i32 - 1);
         let y = (self.cursor.y as i32 + dy).clamp(0, self.canvas.height as i32 - 1);
         self.cursor = Position::new(x as u16, y as u16);
+        if self.pen_down {
+            self.paint();
+        }
+    }
+
+    /// paint the cell under the cursor.
+    fn paint(&mut self) {
+        self.canvas.set(self.cursor.x, self.cursor.y, '#');
     }
 
     fn draw(&self, frame: &mut Frame) {
@@ -50,12 +60,19 @@ impl App {
         // everything inside the 1-cell border
         let inner = area.inner(Margin::new(1, 1));
 
-        let block = Block::bordered()
+        let mut block = Block::bordered()
             .title(" termink ")
             .title(Line::from(format!(" {}, {} ", self.cursor.x, self.cursor.y)).right_aligned())
             .title_bottom(
-                Line::from(" arrows/hjkl move · space paint · x erase · q quit ").right_aligned(),
+                Line::from(" arrows/hjkl move · space paint · x erase · p pen · q quit ")
+                    .right_aligned(),
             );
+        if self.pen_down {
+            block = block.title(Line::styled(
+                " pen down ",
+                Style::new().add_modifier(Modifier::REVERSED),
+            ));
+        }
         frame.render_widget(block, area);
 
         let buf = frame.buffer_mut();
@@ -84,8 +101,14 @@ impl App {
             }
             match key.code {
                 KeyCode::Char('q') => self.running = false,
-                KeyCode::Char(' ') => self.canvas.set(self.cursor.x, self.cursor.y, '#'),
+                KeyCode::Char(' ') => self.paint(),
                 KeyCode::Char('x') => self.canvas.set(self.cursor.x, self.cursor.y, ' '),
+                KeyCode::Char('p') => {
+                    self.pen_down = !self.pen_down;
+                    if self.pen_down {
+                        self.paint();
+                    }
+                }
                 KeyCode::Left | KeyCode::Char('h') => self.move_cursor(-1, 0),
                 KeyCode::Down | KeyCode::Char('j') => self.move_cursor(0, 1),
                 KeyCode::Up | KeyCode::Char('k') => self.move_cursor(0, -1),
