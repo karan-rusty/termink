@@ -4,7 +4,7 @@ use ratatui::{
     DefaultTerminal, Frame,
     crossterm::event::{self, Event, KeyCode, KeyEventKind},
     layout::{Margin, Position, Rect},
-    style::{Modifier, Style},
+    style::{Color, Modifier, Style},
     text::Line,
     widgets::Block,
 };
@@ -24,7 +24,7 @@ impl App {
         Self {
             running: true,
             cursor: Position::new(0, 0),
-            canvas: vec![vec!['.'; CANVAS_WIDTH]; CANVAS_HEIGHT],
+            canvas: vec![vec![' '; CANVAS_WIDTH]; CANVAS_HEIGHT],
         }
     }
 
@@ -51,7 +51,9 @@ impl App {
         let block = Block::bordered()
             .title(" termink ")
             .title(Line::from(format!(" {}, {} ", self.cursor.x, self.cursor.y)).right_aligned())
-            .title_bottom(Line::from(" arrows/hjkl move · q quit ").right_aligned());
+            .title_bottom(
+                Line::from(" arrows/hjkl move · space paint · x erase · q quit ").right_aligned(),
+            );
         frame.render_widget(block, area);
 
         let buf = frame.buffer_mut();
@@ -59,7 +61,11 @@ impl App {
             for (x, &ch) in row.iter().enumerate() {
                 let pos = Position::new(inner.x + x as u16, inner.y + y as u16);
                 if inner.contains(pos) {
-                    buf[pos].set_char(ch);
+                    if ch == ' ' {
+                        buf[pos].set_char('.').set_fg(Color::DarkGray);
+                    } else {
+                        buf[pos].set_char(ch);
+                    }
                 }
             }
         }
@@ -79,6 +85,9 @@ impl App {
                 KeyCode::Char('q') => self.running = false,
                 KeyCode::Char(' ') => {
                     self.canvas[self.cursor.y as usize][self.cursor.x as usize] = '#'
+                }
+                KeyCode::Char('x') => {
+                    self.canvas[self.cursor.y as usize][self.cursor.x as usize] = '.'
                 }
                 KeyCode::Left | KeyCode::Char('h') => {
                     self.cursor.x = self.cursor.x.saturating_sub(1)
