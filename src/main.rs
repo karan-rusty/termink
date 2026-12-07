@@ -4,7 +4,7 @@ use std::io;
 use crate::canvas::Canvas;
 use ratatui::{
     DefaultTerminal, Frame,
-    crossterm::event::{self, Event, KeyCode, KeyEventKind},
+    crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind},
     layout::{Margin, Position},
     style::{Color, Modifier, Style},
     text::Line,
@@ -96,27 +96,31 @@ impl App {
 
     fn handle_events(&mut self) -> io::Result<()> {
         if let Event::Key(key) = event::read()? {
-            if key.kind != KeyEventKind::Press {
-                return Ok(());
-            }
-            match key.code {
-                KeyCode::Char('q') => self.running = false,
-                KeyCode::Char(' ') => self.paint(),
-                KeyCode::Char('x') => self.canvas.set(self.cursor.x, self.cursor.y, ' '),
-                KeyCode::Char('p') => {
-                    self.pen_down = !self.pen_down;
-                    if self.pen_down {
-                        self.paint();
-                    }
-                }
-                KeyCode::Left | KeyCode::Char('h') => self.move_cursor(-1, 0),
-                KeyCode::Down | KeyCode::Char('j') => self.move_cursor(0, 1),
-                KeyCode::Up | KeyCode::Char('k') => self.move_cursor(0, -1),
-                KeyCode::Right | KeyCode::Char('l') => self.move_cursor(1, 0),
-                _ => {}
-            }
+            self.handle_key(key);
         }
         Ok(())
+    }
+
+    fn handle_key(&mut self, key: KeyEvent) {
+        if key.kind != KeyEventKind::Press {
+            return;
+        }
+        match key.code {
+            KeyCode::Char('q') => self.running = false,
+            KeyCode::Char(' ') => self.paint(),
+            KeyCode::Char('x') => self.canvas.set(self.cursor.x, self.cursor.y, ' '),
+            KeyCode::Char('p') => {
+                self.pen_down = !self.pen_down;
+                if self.pen_down {
+                    self.paint();
+                }
+            }
+            KeyCode::Left | KeyCode::Char('h') => self.move_cursor(-1, 0),
+            KeyCode::Down | KeyCode::Char('j') => self.move_cursor(0, 1),
+            KeyCode::Up | KeyCode::Char('k') => self.move_cursor(0, -1),
+            KeyCode::Right | KeyCode::Char('l') => self.move_cursor(1, 0),
+            _ => {}
+        }
     }
 }
 
