@@ -9,10 +9,14 @@ use ratatui::{
     widgets::Block,
 };
 
+const CANVAS_WIDTH: usize = 60;
+const CANVAS_HEIGHT: usize = 20;
+
 struct App {
     running: bool,
     /// Cursor position, relative to the inside of the border.
     cursor: Position,
+    canvas: Vec<Vec<char>>,
 }
 
 impl App {
@@ -20,6 +24,7 @@ impl App {
         Self {
             running: true,
             cursor: Position::new(0, 0),
+            canvas: vec![vec!['.'; CANVAS_WIDTH]; CANVAS_HEIGHT],
         }
     }
 
@@ -42,10 +47,20 @@ impl App {
         self.cursor.y = self.cursor.y.min(inner.height.saturating_sub(1));
 
         let block = Block::bordered()
-            .title(" brushbox ")
-            .title_bottom(format!(" {}, {} ", self.cursor.x, self.cursor.y))
+            .title(" termink ")
+            .title(Line::from(format!(" {}, {} ", self.cursor.x, self.cursor.y)).right_aligned())
             .title_bottom(Line::from(" arrows/hjkl move · q quit ").right_aligned());
         frame.render_widget(block, area);
+
+        let buf = frame.buffer_mut();
+        for (y, row) in self.canvas.iter().enumerate() {
+            for (x, &ch) in row.iter().enumerate() {
+                let pos = Position::new(inner.x + x as u16, inner.y + y as u16);
+                if inner.contains(pos) {
+                    buf[pos].set_char(ch);
+                }
+            }
+        }
 
         let cell = Rect::new(inner.x + self.cursor.x, inner.y + self.cursor.y, 1, 1);
         frame
