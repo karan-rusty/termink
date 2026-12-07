@@ -4,7 +4,7 @@ use std::io;
 use crate::canvas::Canvas;
 use ratatui::{
     DefaultTerminal, Frame,
-    crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind},
+    crossterm::event::{self, Event, KeyCode, KeyEventKind},
     layout::{Margin, Position},
     style::{Color, Modifier, Style},
     text::Line,
@@ -16,7 +16,6 @@ const CANVAS_HEIGHT: u16 = 20;
 
 struct App {
     running: bool,
-    /// Cursor position, relative to the inside of the border.
     cursor: Position,
     canvas: Canvas,
     pen_down: bool,
@@ -95,17 +94,16 @@ impl App {
     }
 
     fn handle_events(&mut self) -> io::Result<()> {
-        if let Event::Key(key) = event::read()? {
-            self.handle_key(key);
+        if let Event::Key(key) = event::read()?
+            && key.kind == KeyEventKind::Press
+        {
+            self.handle_key(key.code);
         }
         Ok(())
     }
 
-    fn handle_key(&mut self, key: KeyEvent) {
-        if key.kind != KeyEventKind::Press {
-            return;
-        }
-        match key.code {
+    fn handle_key(&mut self, code: KeyCode) {
+        match code {
             KeyCode::Char('q') => self.running = false,
             KeyCode::Char(' ') => self.paint(),
             KeyCode::Char('x') => self.canvas.set(self.cursor.x, self.cursor.y, ' '),
@@ -126,4 +124,27 @@ impl App {
 
 fn main() -> std::io::Result<()> {
     ratatui::run(|terminal| App::new().run(terminal))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cursor_stays_on_the_canvas() {
+        let mut app = App::new();
+
+        app.handle_key(KeyCode::Left);
+        app.handle_key(KeyCode::Up);
+        assert_eq!(app.cursor, Position::new(0, 0));
+
+        for _ in 0..100 {
+            app.handle_key(KeyCode::Right);
+            app.handle_key(KeyCode::Down);
+        }
+        assert_eq!(
+            app.cursor,
+            Position::new(CANVAS_WIDTH - 1, CANVAS_HEIGHT - 1)
+        );
+    }
 }
