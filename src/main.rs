@@ -9,14 +9,43 @@ use ratatui::{
     widgets::Block,
 };
 
-const CANVAS_WIDTH: usize = 60;
-const CANVAS_HEIGHT: usize = 20;
+const CANVAS_WIDTH: u16 = 60;
+const CANVAS_HEIGHT: u16 = 20;
+
+struct Canvas {
+    width: u16,
+    height: u16,
+    cells: Vec<char>,
+}
+
+impl Canvas {
+    fn new(width: u16, height: u16) -> Self {
+        Self {
+            width,
+            height,
+            cells: vec![' '; width as usize * height as usize],
+        }
+    }
+
+    fn index(&self, x: u16, y: u16) -> usize {
+        y as usize * self.width as usize + x as usize
+    }
+
+    fn get(&self, x: u16, y: u16) -> char {
+        self.cells[self.index(x, y)]
+    }
+
+    fn set(&mut self, x: u16, y: u16, ch: char) {
+        let i = self.index(x, y);
+        self.cells[i] = ch;
+    }
+}
 
 struct App {
     running: bool,
     /// Cursor position, relative to the inside of the border.
     cursor: Position,
-    canvas: Vec<Vec<char>>,
+    canvas: Canvas,
 }
 
 impl App {
@@ -24,7 +53,7 @@ impl App {
         Self {
             running: true,
             cursor: Position::new(0, 0),
-            canvas: vec![vec![' '; CANVAS_WIDTH]; CANVAS_HEIGHT],
+            canvas: Canvas::new(CANVAS_WIDTH, CANVAS_HEIGHT),
         }
     }
 
@@ -43,8 +72,8 @@ impl App {
         let inner = area.inner(Margin::new(1, 1));
 
         // keep the cursor on the cursor and inside the border
-        let max_x = inner.width.min(CANVAS_WIDTH as u16);
-        let max_y = inner.height.min(CANVAS_HEIGHT as u16);
+        let max_x = inner.width.min(self.canvas.width);
+        let max_y = inner.height.min(self.canvas.height);
         self.cursor.x = self.cursor.x.min(max_x.saturating_sub(1));
         self.cursor.y = self.cursor.y.min(max_y.saturating_sub(1));
 
@@ -57,19 +86,18 @@ impl App {
         frame.render_widget(block, area);
 
         let buf = frame.buffer_mut();
-        for (y, row) in self.canvas.iter().enumerate() {
-            for (x, &ch) in row.iter().enumerate() {
-                let pos = Position::new(inner.x + x as u16, inner.y + y as u16);
-                if inner.contains(pos) {
-                    if ch == ' ' {
-                        buf[pos].set_char('.').set_fg(Color::DarkGray);
-                    } else {
-                        buf[pos].set_char(ch);
-                    }
+        for y in 0..self.canvas.height {
+            for x in 0..self.canvas.width {
+                let pos = Position::new(inner.x + x, inner.y + y);
+                if !inner.contains(pos) {
+                    continue;
                 }
+                match self.canvas.get(x, y) {
+                    ' ' => buf[pos].set_char('·').set_fg(Color::DarkGray),
+                    ch => buf[pos].set_char(ch),
+                };
             }
         }
-
         let cell = Rect::new(inner.x + self.cursor.x, inner.y + self.cursor.y, 1, 1);
         frame
             .buffer_mut()
@@ -83,12 +111,8 @@ impl App {
             }
             match key.code {
                 KeyCode::Char('q') => self.running = false,
-                KeyCode::Char(' ') => {
-                    self.canvas[self.cursor.y as usize][self.cursor.x as usize] = '#'
-                }
-                KeyCode::Char('x') => {
-                    self.canvas[self.cursor.y as usize][self.cursor.x as usize] = '.'
-                }
+                KeyCode::Char(' ') => self.canvas.set(self.cursor.x, self.cursor.y, '#'),
+                KeyCode::Char('x') => self.canvas.set(self.cursor.x, self.cursor.y, ' '),
                 KeyCode::Left | KeyCode::Char('h') => {
                     self.cursor.x = self.cursor.x.saturating_sub(1)
                 }
