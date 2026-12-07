@@ -54,6 +54,10 @@ impl App {
         self.canvas.set(self.cursor.x, self.cursor.y, '#');
     }
 
+    fn erase(&mut self) {
+        self.canvas.set(self.cursor.x, self.cursor.y, ' ');
+    }
+
     fn draw(&self, frame: &mut Frame) {
         let area = frame.area();
         // everything inside the 1-cell border
@@ -106,7 +110,7 @@ impl App {
         match code {
             KeyCode::Char('q') => self.running = false,
             KeyCode::Char(' ') => self.paint(),
-            KeyCode::Char('x') => self.canvas.set(self.cursor.x, self.cursor.y, ' '),
+            KeyCode::Char('x') => self.erase(),
             KeyCode::Char('p') => {
                 self.pen_down = !self.pen_down;
                 if self.pen_down {
@@ -130,6 +134,12 @@ fn main() -> std::io::Result<()> {
 mod tests {
     use super::*;
 
+    fn press(app: &mut App, keys: &str) {
+        for ch in keys.chars() {
+            app.handle_key(KeyCode::Char(ch));
+        }
+    }
+
     #[test]
     fn cursor_stays_on_the_canvas() {
         let mut app = App::new();
@@ -146,5 +156,38 @@ mod tests {
             app.cursor,
             Position::new(CANVAS_WIDTH - 1, CANVAS_HEIGHT - 1)
         );
+    }
+
+    #[test]
+    fn pen_paints_while_moving() {
+        let mut app = App::new();
+
+        press(&mut app, "pll");
+        assert_eq!(app.canvas.get(0, 0), '#');
+        assert_eq!(app.canvas.get(1, 0), '#');
+        assert_eq!(app.canvas.get(2, 0), '#');
+
+        press(&mut app, "pl");
+        assert_eq!(app.canvas.get(3, 0), ' ');
+    }
+
+    #[test]
+    fn x_erases_only_the_cell_under_the_cursor() {
+        let mut app = App::new();
+        press(&mut app, " l h");
+        assert_eq!(app.canvas.get(0, 0), '#');
+        assert_eq!(app.canvas.get(1, 0), '#');
+
+        press(&mut app, "x");
+        assert_eq!(app.canvas.get(0, 0), ' ');
+        assert_eq!(app.canvas.get(1, 0), '#');
+    }
+
+    #[test]
+    fn q_quits() {
+        let mut app = App::new();
+        assert!(app.running);
+        press(&mut app, "q");
+        assert!(!app.running);
     }
 }
