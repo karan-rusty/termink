@@ -42,9 +42,11 @@ impl App {
         // everything inside the 1-cell border
         let inner = area.inner(Margin::new(1, 1));
 
-        // keep the cursor inside the border, even after the terminal shrinks
-        self.cursor.x = self.cursor.x.min(inner.width.saturating_sub(1));
-        self.cursor.y = self.cursor.y.min(inner.height.saturating_sub(1));
+        // keep the cursor on the cursor and inside the border
+        let max_x = inner.width.min(CANVAS_WIDTH as u16);
+        let max_y = inner.height.min(CANVAS_HEIGHT as u16);
+        self.cursor.x = self.cursor.x.min(max_x.saturating_sub(1));
+        self.cursor.y = self.cursor.y.min(max_y.saturating_sub(1));
 
         let block = Block::bordered()
             .title(" termink ")
@@ -75,6 +77,9 @@ impl App {
             }
             match key.code {
                 KeyCode::Char('q') => self.running = false,
+                KeyCode::Char(' ') => {
+                    self.canvas[self.cursor.y as usize][self.cursor.x as usize] = '#'
+                }
                 KeyCode::Left | KeyCode::Char('h') => {
                     self.cursor.x = self.cursor.x.saturating_sub(1)
                 }
